@@ -13,6 +13,8 @@ import { ScoreDisplay } from '../ui/ScoreDisplay.js';
 import { HAND_LIMIT, EXPENSIVE_GOODS, GAME_WIDTH } from '../constants.js';
 import { drawBackground } from '../ui/Background.js';
 import { CamelSelector } from '../ui/CamelSelector.js';
+import { NpcDisplay } from '../ui/NpcDisplay.js';
+import { getCharacter } from '../game/Characters.js';
 
 // Interaction modes
 const MODE = {
@@ -32,6 +34,8 @@ export class GameScene extends Phaser.Scene {
 
   init(data) {
     this.existingState = data?.state || null;
+    this.characterId = data?.characterId || data?.state?._characterId || 'zara';
+    this.character = getCharacter(this.characterId);
   }
 
   create() {
@@ -43,6 +47,7 @@ export class GameScene extends Phaser.Scene {
       this.state = createGameState();
       setupRound(this.state);
     }
+    this.state._characterId = this.characterId;
 
     this.mode = MODE.IDLE;
     this.selectedMarketIndices = [];
@@ -62,10 +67,13 @@ export class GameScene extends Phaser.Scene {
     this.playerHerd = new HerdDisplay(this, true);
     this.aiHerd = new HerdDisplay(this, false);
     this.actionPanel = new ActionPanel(this);
-    this.scoreDisplay = new ScoreDisplay(this);
+    this.scoreDisplay = new ScoreDisplay(this, this.character.shortName);
 
     // Camel selector widget for exchange
     this.camelSelector = new CamelSelector(this, 100, 600);
+
+    // NPC rival character
+    this.npcDisplay = new NpcDisplay(this, this.character);
 
     // Help button (top-right "?")
     this.createHelpButton();
@@ -122,6 +130,7 @@ export class GameScene extends Phaser.Scene {
     this.mode = MODE.ACTION_SELECT;
     this.clearSelections();
     this.messageBar.show('Your turn - choose an action');
+    this.npcDisplay.say('idle');
 
     this.marketDisplay.disableInteraction();
     this.playerHand.disableInteraction();
@@ -157,6 +166,7 @@ export class GameScene extends Phaser.Scene {
       const idx = sprite.marketIndex;
       const result = takeOneGood(this.state, idx);
       if (result.success) {
+        this.npcDisplay.say('player_take');
         this.finishPlayerAction(`Took 1 ${result.card.type}`);
       } else {
         this.messageBar.show(result.reason, '#FF6666');
@@ -177,6 +187,7 @@ export class GameScene extends Phaser.Scene {
     this.state.currentPlayer = 0;
     const result = takeAllCamels(this.state);
     if (result.success) {
+      this.npcDisplay.say('player_take');
       this.finishPlayerAction(`Took ${result.count} camels`);
     } else {
       this.messageBar.show(result.reason, '#FF6666');
@@ -284,6 +295,7 @@ export class GameScene extends Phaser.Scene {
     const result = exchangeGoods(this.state, this.selectedMarketIndices, this.selectedHandCardIds, this.camelsToGive);
 
     if (result.success) {
+      this.npcDisplay.say('player_take');
       const takenTypes = result.taken.map(c => c.type).join(', ');
       this.finishPlayerAction(`Exchanged for ${takenTypes}`);
     } else {
@@ -346,6 +358,7 @@ export class GameScene extends Phaser.Scene {
     const result = sellCards(this.state, this.selectedSellType, this.selectedHandCardIds);
 
     if (result.success) {
+      this.npcDisplay.say(result.count >= 3 ? 'player_sell_big' : 'player_sell');
       const total = result.tokensEarned.reduce((s, v) => s + v, 0);
       let msg = `Sold ${result.count} ${result.goodType} for ${total} rupees`;
       if (result.bonusEarned !== null) {
@@ -389,10 +402,23 @@ export class GameScene extends Phaser.Scene {
 
     this.mode = MODE.AI_TURN;
     this.state.currentPlayer = 1;
-    this.messageBar.show("AI is thinking...", '#AAAAAA');
+    this.messageBar.show(`${this.character.shortName} is thinking...`, '#AAAAAA');
+    this.npcDisplay.say('thinking');
 
     this.time.delayedCall(800, () => {
-      const decision = aiDecide(this.state);
+      const decision = aiDecide(this.state, this.character);
+
+      // NPC reacts to their own action
+      if (decision.action === 'sell') {
+        const count = decision.result?.count || 0;
+        this.npcDisplay.say(count >= 3 ? 'sell_big' : 'sell');
+      } else if (decision.action === 'take_camels') {
+        this.npcDisplay.say('take_camels');
+      } else if (decision.action === 'exchange') {
+        this.npcDisplay.say('exchange');
+      } else {
+        this.npcDisplay.say('take_one');
+      }
 
       this.messageBar.show(decision.description, '#FF9999');
       this.refreshDisplay();

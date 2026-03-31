@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../constants.js';
+import { getCharacter } from '../game/Characters.js';
 
 export class GameOverScene extends Phaser.Scene {
   constructor() {
@@ -8,6 +9,7 @@ export class GameOverScene extends Phaser.Scene {
 
   init(data) {
     this.winner = data.winner;
+    this.character = getCharacter(data.state?._characterId);
   }
 
   create() {
@@ -21,8 +23,8 @@ export class GameOverScene extends Phaser.Scene {
     }).setOrigin(0.5);
 
     this.add.text(GAME_WIDTH / 2, 290, isPlayerWin
-      ? "You are the Maharaja's personal trader!"
-      : 'The AI has earned the Maharaja\'s favor.', {
+      ? (this.character.winText || "You are the Maharaja's personal trader!")
+      : (this.character.loseText || `${this.character.name} has earned the Maharaja's favor.`), {
       fontSize: '20px',
       fontFamily: 'Arial',
       color: '#cccccc',

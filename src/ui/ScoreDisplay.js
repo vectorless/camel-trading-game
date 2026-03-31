@@ -1,7 +1,8 @@
 import { GAME_WIDTH, LAYOUT } from '../constants.js';
 
 export class ScoreDisplay {
-  constructor(scene) {
+  constructor(scene, characterName) {
+    this.characterName = characterName || 'AI';
     this.scene = scene;
 
     this.bg = scene.add.graphics();
@@ -38,7 +39,7 @@ export class ScoreDisplay {
     const p0seals = state.players[0].seals;
     const p1seals = state.players[1].seals;
     this.sealText.setText(
-      `Seals  -  You: ${'★'.repeat(p0seals)}${'☆'.repeat(2 - p0seals)}  |  AI: ${'★'.repeat(p1seals)}${'☆'.repeat(2 - p1seals)}`
+      `Seals  -  You: ${'★'.repeat(p0seals)}${'☆'.repeat(2 - p0seals)}  |  ${this.characterName}: ${'★'.repeat(p1seals)}${'☆'.repeat(2 - p1seals)}`
     );
     this.roundText.setText(`Round ${state.roundNumber}`);
     this.deckText.setText(`Deck: ${state.deck.length}`);

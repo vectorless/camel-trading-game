@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { GAME_WIDTH, GAME_HEIGHT } from '../constants.js';
+import { getCharacter } from '../game/Characters.js';
 
 export class RoundEndScene extends Phaser.Scene {
   constructor() {
@@ -10,6 +11,7 @@ export class RoundEndScene extends Phaser.Scene {
     this.result = data.result;
     this.state = data.state;
     this.isGameOver = data.isGameOver;
+    this.character = getCharacter(this.state._characterId);
   }
 
   create() {
@@ -19,7 +21,7 @@ export class RoundEndScene extends Phaser.Scene {
     this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.85);
 
     // Title
-    const winnerLabel = sealWinner === 0 ? 'You win the round!' : 'AI wins the round!';
+    const winnerLabel = sealWinner === 0 ? 'You win the round!' : `${this.character.shortName} wins the round!`;
     this.add.text(GAME_WIDTH / 2, 80, winnerLabel, {
       fontSize: '36px',
       fontFamily: 'Georgia, serif',
@@ -28,7 +30,7 @@ export class RoundEndScene extends Phaser.Scene {
     }).setOrigin(0.5);
 
     // Score breakdown
-    const labels = ['You', 'AI'];
+    const labels = ['You', this.character.shortName];
     const startY = 160;
     const colX = [GAME_WIDTH / 2 - 150, GAME_WIDTH / 2 + 150];
 
@@ -70,7 +72,7 @@ export class RoundEndScene extends Phaser.Scene {
 
     // Seals status
     const sealsY = startY + 50 + rows.length * 40 + 40;
-    this.add.text(GAME_WIDTH / 2, sealsY, `Seals  -  You: ${this.state.players[0].seals}  |  AI: ${this.state.players[1].seals}`, {
+    this.add.text(GAME_WIDTH / 2, sealsY, `Seals  -  You: ${this.state.players[0].seals}  |  ${this.character.shortName}: ${this.state.players[1].seals}`, {
       fontSize: '18px', fontFamily: 'Arial', color: '#FFD700', fontStyle: 'bold',
     }).setOrigin(0.5);
 

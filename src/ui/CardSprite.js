@@ -28,11 +28,14 @@ export class CardSprite extends Phaser.GameObjects.Container {
       letterSpacing: 2,
     }).setOrigin(0.5);
 
-    this.add([this.bg, this.label]);
+    // Invisible hit area that covers the full card
+    this.hitZone = scene.add.rectangle(0, 0, W + 10, H + 10, 0x000000, 0);
+
+    this.add([this.bg, this.label, this.hitZone]);
     this.drawCard();
     this.updateDisplay();
 
-    this.setSize(W, H);
+    this.setSize(W + 10, H + 10);
     scene.add.existing(this);
   }
 
@@ -757,21 +760,18 @@ export class CardSprite extends Phaser.GameObjects.Container {
   }
 
   makeInteractive(callback) {
-    this.setInteractive(
-      new Phaser.Geom.Rectangle(-HW, -HH, W, H),
-      Phaser.Geom.Rectangle.Contains
-    );
-    this.on('pointerdown', () => callback(this));
-    this.on('pointerover', () => {
+    this.hitZone.setInteractive({ useHandCursor: true });
+    this.hitZone.on('pointerdown', () => callback(this));
+    this.hitZone.on('pointerover', () => {
       if (!this.selected) this.y = this.originalY - 5;
     });
-    this.on('pointerout', () => {
+    this.hitZone.on('pointerout', () => {
       if (!this.selected) this.y = this.originalY;
     });
   }
 
   removeInteractive() {
-    this.disableInteractive();
-    this.removeAllListeners();
+    this.hitZone.disableInteractive();
+    this.hitZone.removeAllListeners();
   }
 }
